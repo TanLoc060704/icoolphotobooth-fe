@@ -179,7 +179,11 @@ const getCanvasSafeImageUrl = (src) => {
 
   try {
     const url = new URL(src)
-    if (url.hostname === 'cam-dd.synology.me' && url.port === '8080') {
+    // Always load NAS media through our same-origin proxy. The API may return
+    // either the legacy http://...:8080 URL or the public https://... URL.
+    // Loading the latter directly with crossOrigin="anonymous" can make the
+    // frame image fail CORS checks, leaving the exported canvas without a frame.
+    if (url.hostname === 'cam-dd.synology.me') {
       return `/camera-media${url.pathname}${url.search}`
     }
   } catch {
