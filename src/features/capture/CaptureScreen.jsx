@@ -11,6 +11,7 @@ const CAPTURE_HEADER_LENGTH = 8
 const PHOTO_URL_PREFIX = 'PHOTO_URL:'
 const CAPTURE_RESPONSE_TIMEOUT_MS = 30000
 const MAX_CAPTURED_IMAGES = 6
+const EXTRA_CAPTURED_IMAGES = 2
 const SHOT_DELAY_MS = 1500
 const USE_MOCK_CAPTURE_PHOTOS = false
 const MOCK_CAPTURE_PHOTOS = [
@@ -69,8 +70,8 @@ export default function CaptureScreen() {
   const [isAutoCapturing, setIsAutoCapturing] = useState(false)
   const [isWaitingForCapture, setIsWaitingForCapture] = useState(false)
 
-  const totalShots = Math.min(expectedPoses, MAX_CAPTURED_IMAGES)
-  const targetShots = totalShots
+  const targetShots = expectedPoses
+  const totalShots = Math.min(targetShots + EXTRA_CAPTURED_IMAGES, MAX_CAPTURED_IMAGES)
   const activeSlot = selectedFrame?.slots?.find((slot, index) => getSlotPhotoArrayIndex(slot, index, selectedFrame) === currentShotIndex) || selectedFrame?.slots?.[currentShotIndex % Math.max(selectedFrame.slots.length, 1)] || selectedFrame?.slots?.[0]
   const activeSlotWidth = activeSlot?.rotation % 180 === 0 ? activeSlot?.width : activeSlot?.height
   const activeSlotHeight = activeSlot?.rotation % 180 === 0 ? activeSlot?.height : activeSlot?.width
