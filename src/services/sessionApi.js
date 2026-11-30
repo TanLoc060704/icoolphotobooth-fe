@@ -157,9 +157,75 @@ export async function getGallery(qrCodeToken, options = {}) {
   return normalizeGallery(await response.json())
 }
 
+export async function getPublicSession(qrCodeToken, options = {}) {
+  const response = await fetch(apiUrl(API_PATHS.publicSession(qrCodeToken)), { signal: options.signal })
+  if (!response.ok) throw new Error(await getErrorMessage(response, 'Không thể tải thông tin phiên chụp.'))
+  return normalizeSession(await response.json(), qrCodeToken)
+}
+
 export async function getDownload(qrCodeToken) {
   const response = await fetch(apiUrl(API_PATHS.downloadSession(qrCodeToken)))
   if (!response.ok) throw new Error(await getErrorMessage(response, 'Ảnh chưa sẵn sàng để tải.'))
   const payload = await response.json()
   return payload?.data || payload
+}
+
+const getDeviceApiKey = () => {
+  const apiKey = import.meta.env.VITE_DEVICE_API_KEY?.trim()
+  if (!apiKey) throw new Error('Thiếu VITE_DEVICE_API_KEY trong file .env.')
+  return apiKey
+}
+
+const printApiBase = (import.meta.env.VITE_PRINT_API_BASE_URL || 'https://pay.bongtx.dev').trim().replace(/\/$/, '')
+
+export async function getPrintPackages({ kiosk, qrCodeToken, signal }) {
+  const path = kiosk
+    ? '/api/v1/device/print-packages'
+    : `/api/public/sessions/${encodeURIComponent(qrCodeToken)}/print-packages`
+  const response = await fetch(printApiBase + path, {
+    signal,
+    headers: kiosk ? { 'X-API-Key': getDeviceApiKey() } : undefined,
+  })
+  if (!response.ok) throw new Error(await getErrorMessage(response, `Không thể tải gói in (HTTP ${response.status}).`))
+  const { data } = await response.json()
+  if (!Array.isArray(data)) throw new Error('API không trả về danh sách gói in.')
+  return data
+}
+
+export async function createPrintPayment(sessionId, packageId, idempotencyKey) {
+  const response = await fetch(printApiBase + API_PATHS.printPayment(sessionId), {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-API-Key': getDeviceApiKey(),
+      ...(idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {}),
+    },
+    body: JSON.stringify({ packageId }),
+  })
+  if (!response.ok) throw new Error(await getErrorMessage(response, 'Không thể tạo đơn thanh toán in ảnh.'))
+  const payload = await response.json()
+  const payment = payload?.data
+  if (!payment?.orderCode || (payment.status !== 'PAID' && !payment.qrCode && !payment.checkoutUrl)) {
+    throw new Error(`Không nhận được đơn thanh toán hợp lệ. ${payload?.message || ''}`.trim())
+  }
+  return payment
+}
+
+export async function getPrintStatus(sessionId, options = {}) {
+  const response = await fetch(printApiBase + API_PATHS.printStatus(sessionId), {
+    headers: { 'X-API-Key': getDeviceApiKey() },
+    signal: options.signal,
+  })
+  if (!response.ok) throw new Error(await getErrorMessage(response, 'Không thể kiểm tra trạng thái thanh toán.'))
+  const payload = await response.json()
+  const data = payload?.data ?? payload
+  const payment = data?.payment ?? data?.printPayment ?? data
+  const status = payment?.paymentStatus ?? data?.paymentStatus ?? payment?.status
+  if (payment?.paidAt || payment?.paid === true || payment?.isPaid === true) {
+    return { ...payment, status: 'PAID' }
+  }
+  if (typeof status !== 'string' || !/^[A-Z_]+$/i.test(status.trim()) || /^(OK|ERROR)$/i.test(status.trim())) {
+    throw new Error('API không trả về trạng thái thanh toán.')
+  }
+  return { ...payment, status: status.trim().toUpperCase() }
 }

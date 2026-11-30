@@ -11,4 +11,6 @@ export const API_PATHS = {
   finalizeSession: (qrCodeToken) => `/api/public/sessions/${encodeURIComponent(qrCodeToken)}/finalize`,
   customerInfo: (qrCodeToken) => `/api/public/sessions/${encodeURIComponent(qrCodeToken)}/customer-info`,
   downloadSession: (qrCodeToken) => `/api/public/sessions/${encodeURIComponent(qrCodeToken)}/download`,
+  printPayment: (sessionId) => `/api/v1/device/sessions/${encodeURIComponent(sessionId)}/print-payment`,
+  printStatus: (sessionId) => `/api/v1/device/sessions/${encodeURIComponent(sessionId)}/print-status`,
 }

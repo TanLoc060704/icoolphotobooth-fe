@@ -494,3 +494,27 @@
     margin: 0.65rem 0;
   }
 }
+.preview-print-btn {
+  flex: 0 0 auto;
+  align-self: flex-start;
+  margin-top: 0.5rem;
+}
+
+.preview-print-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: #000b;
+}
+
+.preview-print-panel {
+  width: min(1080px, 100%);
+  max-height: 100%;
+  overflow: auto;
+  padding: 1rem;
+  border-radius: 16px;
+  background: #18181b;
+}

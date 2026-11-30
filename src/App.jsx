@@ -8,6 +8,7 @@ import CaptureScreen from './features/capture/CaptureScreen.jsx'
 import ProcessingScreen from './features/processing/ProcessingScreen.jsx'
 import PreviewScreen from './features/preview/PreviewScreen.jsx'
 import DeliveryScreen from './features/delivery/DeliveryScreen.jsx'
+import BoothDownloadScreen from './features/booth/BoothDownloadScreen.jsx'
 
 function StepRouter() {
   const { currentStep } = usePhotobooth()
@@ -31,11 +32,18 @@ function StepRouter() {
 }
 
 function App() {
+  const boothMatch = window.location.pathname.match(/^\/booth\/([^/]+)\/?$/)
+
   useEffect(() => {
+    if (boothMatch) return undefined
     ensureCameraAppRunning().catch((error) => {
       console.error('Could not initialize camera app:', error)
     })
-  }, [])
+  }, [boothMatch])
+
+  if (boothMatch) {
+    return <BoothDownloadScreen qrCodeToken={decodeURIComponent(boothMatch[1])} />
+  }
 
   return (
     <PhotoboothProvider>

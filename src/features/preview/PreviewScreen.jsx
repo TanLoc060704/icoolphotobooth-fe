@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Button } from 'primereact/button'
 import { usePhotobooth } from '../../store/PhotoboothContext.jsx'
 import { getGallery } from '../../services/sessionApi.js'
+import BoothDownloadScreen from '../booth/BoothDownloadScreen.jsx'
 import './PreviewScreen.css'
 
 const PREVIEW_TIMEOUT_SECONDS = 60
@@ -19,6 +20,8 @@ export default function PreviewScreen() {
   const [error, setError] = useState(null)
   const [retryCount, setRetryCount] = useState(0)
   const [timeLeft, setTimeLeft] = useState(PREVIEW_TIMEOUT_SECONDS)
+  const [showPrintPayment, setShowPrintPayment] = useState(false)
+  const closePrintPayment = useCallback(() => setShowPrintPayment(false), [])
 
   const photos = useMemo(() => {
     const photoMap = new Map()
@@ -61,7 +64,7 @@ export default function PreviewScreen() {
   const qrImageUrl = boothUrl ? getQrImageUrl(boothUrl) : null
 
   useEffect(() => {
-    if (currentStep !== 5) return undefined
+    if (currentStep !== 5 || showPrintPayment) return undefined
 
     const resetTimerId = window.setTimeout(() => setTimeLeft(PREVIEW_TIMEOUT_SECONDS), 0)
     const timerId = window.setInterval(() => {
@@ -72,11 +75,11 @@ export default function PreviewScreen() {
       window.clearTimeout(resetTimerId)
       window.clearInterval(timerId)
     }
-  }, [currentStep])
+  }, [currentStep, showPrintPayment])
 
   useEffect(() => {
-    if (currentStep === 5 && timeLeft === 0) nextStep()
-  }, [currentStep, nextStep, timeLeft])
+    if (currentStep === 5 && timeLeft === 0 && !showPrintPayment) nextStep()
+  }, [currentStep, nextStep, showPrintPayment, timeLeft])
 
   useEffect(() => {
     if (currentStep !== 5) return undefined
@@ -221,6 +224,14 @@ export default function PreviewScreen() {
                   </div>
                 </div>
               )}
+              {session?.qrCodeToken && (
+                <Button
+                  label="In ảnh"
+                  icon="pi pi-print"
+                  className="preview-print-btn"
+                  onClick={() => setShowPrintPayment(true)}
+                />
+              )}
             </aside>
           </div>
         )}
@@ -242,6 +253,14 @@ export default function PreviewScreen() {
           onClick={nextStep}
         />
       </footer>
+      {showPrintPayment && (
+        <div className="preview-print-overlay" role="dialog" aria-modal="true" aria-label="Thanh toán để in ảnh">
+          <div className="preview-print-panel">
+            <Button label="Quay lại" icon="pi pi-arrow-left" onClick={() => setShowPrintPayment(false)} autoFocus />
+            <BoothDownloadScreen qrCodeToken={session.qrCodeToken} kiosk downloadQrUrl={qrImageUrl} onPaidClose={closePrintPayment} />
+          </div>
+        </div>
+      )}
     </section>
   )
 }

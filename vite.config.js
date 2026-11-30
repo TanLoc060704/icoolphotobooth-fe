@@ -7,7 +7,7 @@ export default defineConfig({
   server: {
     proxy: {
       '/camera-media': {
-        target: 'http://cam-dd.synology.me:8080',
+        target: 'https://cam-dd.synology.me',
         changeOrigin: true,
         rewrite: (path) => path.replace(/^\/camera-media/, ''),
       },
